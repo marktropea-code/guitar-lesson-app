@@ -36,13 +36,23 @@ Guitar players who learn by watching someone play and struggle to follow tab on 
 ## How the code is organised
 - `src/music/` — musical logic only (parsing, timing, fingering). Plain TypeScript, no React or 3D. Every file here gets tests (`*.test.ts` next to it).
 - `src/scene/` — 3D drawing code (Phase 2 onward). Reads data from `src/music`, never parses tab itself.
+- `src/player/` — the bridge to alphaTab (the `useAlphaTab` hook, and `extractTimeline` which turns alphaTab's playback into our note timeline).
+- `src/components/` — React UI pieces (paste panel, now-playing readout).
 - `src/` (other files) — the React app that ties it together.
+- `test-files/` — Guitar Pro files we made ourselves from the demo riff (safe to commit). Rebuild with `npm run make-test-files`. Never commit copyrighted songs here.
+
+## Key facts for later sessions
+- alphaTab counts strings from the LOWEST (string 1 = low E); our code and alphaTex count from the HIGHEST, like tab. Convert at the alphaTab boundary only (see `extractTimeline.ts`).
+- alphaTab ticks: 960 per quarter note. `BeatTickLookupItem.playbackStart` is relative to its bar; add `MasterBarTickLookup.start`.
+- The note timeline (`src/music/timeline.ts`) is what Phases 2–4 should read. In the dev build it's in the browser console as `window.__timeline`.
+- Text tab rhythm is guessed from spacing (Mark's choice). Rules are in `src/music/asciiTab/rhythm.ts`.
 
 ## Commands
 Run these in a terminal inside the project folder.
 - `npm install` — download the libraries (first time, and whenever `package.json` changes).
 - `npm run dev` — start the app; open the URL it prints (usually http://localhost:5173).
 - `npm test` — run the automated tests.
+- `npm run make-test-files` — rebuild the Guitar Pro files in `test-files/`.
 - `npm run build` — check that everything compiles for release.
 - `npm run lint` — check code style.
 
@@ -54,4 +64,5 @@ Run these in a terminal inside the project folder.
 - Test songs: Guitar Pro files downloaded from tab sites are usually copyrighted songs. Fine for private testing, but don't commit them to the repo or ship them with a public release. Committed test files must be ones we write ourselves or public-domain tunes.
 
 ## Progress log
+- 2026-12-08 — Session 1, part 2 (cloud): Built Phase 1. alphaTab plays the tab with a scrolling cursor; Open file / drag-and-drop for Guitar Pro and MusicXML; track picker, "this track only" and "tab only" options; Paste tab panel using our own converter (rhythm guessed from spacing, tempo and normal-gap settings, warnings for unknown symbols); "Now playing" readout driven by our note timeline. 36 automated tests pass; also checked in a headless browser (cursor moves, page scrolls, readout matches, bad files show an error). **Mark to check on his computer:** the guitar sound plays and stays in time with the cursor; scrolling on a long song (`test-files/two-tracks-long.gp`); a real Guitar Pro file of his; pasting a tab from a site he uses and whether the guessed rhythm sounds right. Phase 1 is not confirmed until he says so.
 - 2026-12-08 — Session 1 (cloud): Created the Vite + React + TypeScript project, added Vitest with a first test (`src/music/standardTuning.test.ts`, 3 passing), saved this brief, set up git and the private GitHub repository. Nothing to check visually yet beyond the placeholder page. Next: Mark approves the Phase 1 plan, then Phase 1 coding starts.
