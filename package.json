@@ -8,8 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --dir src",
+    "test:watch": "vitest",
+    "make-test-files": "vitest run --dir scripts"
   },
   "dependencies": {
     "@coderline/alphatab": "^1.9.0",
