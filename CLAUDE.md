@@ -46,6 +46,10 @@ Guitar players who learn by watching someone play and struggle to follow tab on 
 - alphaTab ticks: 960 per quarter note. `BeatTickLookupItem.playbackStart` is relative to its bar; add `MasterBarTickLookup.start`.
 - The note timeline (`src/music/timeline.ts`) is what Phases 2–4 should read. In the dev build it's in the browser console as `window.__timeline`.
 - Text tab rhythm is guessed from spacing (Mark's choice). Rules are in `src/music/asciiTab/rhythm.ts`.
+- The 3D guitar is built in code (Mark's choice, 2026-12-14), not a glTF model, so frets line up exactly. A nicer model can replace it later.
+- `src/music/fretboard.ts` is the single source of fret/string positions in metres ("neck frame": x from nut to bridge, y across with high E negative, z up, fingerboard top at z = 0). Phase 3's hand must aim with `fretPressPoint` from here.
+- `src/music/stringActivity.ts` says which note each string sounds at a moment; `src/music/playbackClock.ts` smooths alphaTab's position reports for 60 fps animation (song time = ms at normal speed, from ticks).
+- Default camera is the player's-eye view (looking down at your own neck: nut on the left, low E at the top).
 
 ## Commands
 Run these in a terminal inside the project folder.
@@ -64,6 +68,7 @@ Run these in a terminal inside the project folder.
 - Test songs: Guitar Pro files downloaded from tab sites are usually copyrighted songs. Fine for private testing, but don't commit them to the repo or ship them with a public release. Committed test files must be ones we write ourselves or public-domain tunes.
 
 ## Progress log
+- 2026-12-14 — Session 2 (cloud): Built Phase 2. A 3D acoustic guitar (built in code) sits above the tab; notes light up in sync: amber dot behind the fret for fretted notes, green for open strings, grey X for muted; the vibrating part of the string glows and shimmers. Drag to turn, scroll to zoom, "Reset view" button, "3D guitar" on/off. 60 automated tests pass (fret maths, string activity, clock); checked in a headless browser. **Mark to check on his computer:** notes light on the right string and fret, in time with the sound; pause, stop and clicking in the tab keep it in sync; the guitar looks right from the default view and when turned; it runs smoothly on his Mac; whether he prefers this player's-eye view or the audience view.
 - 2026-12-14 — Mark confirmed Phase 1 works on his Mac. Next: Phase 2 plan, waiting for his go.
 - 2026-12-08 — Session 1, part 2 (cloud): Built Phase 1. alphaTab plays the tab with a scrolling cursor; Open file / drag-and-drop for Guitar Pro and MusicXML; track picker, "this track only" and "tab only" options; Paste tab panel using our own converter (rhythm guessed from spacing, tempo and normal-gap settings, warnings for unknown symbols); "Now playing" readout driven by our note timeline. 36 automated tests pass; also checked in a headless browser (cursor moves, page scrolls, readout matches, bad files show an error). **Mark to check on his computer:** the guitar sound plays and stays in time with the cursor; scrolling on a long song (`test-files/two-tracks-long.gp`); a real Guitar Pro file of his; pasting a tab from a site he uses and whether the guessed rhythm sounds right. Phase 1 is not confirmed until he says so.
 - 2026-12-08 — Session 1 (cloud): Created the Vite + React + TypeScript project, added Vitest with a first test (`src/music/standardTuning.test.ts`, 3 passing), saved this brief, set up git and the private GitHub repository. Nothing to check visually yet beyond the placeholder page. Next: Mark approves the Phase 1 plan, then Phase 1 coding starts.
