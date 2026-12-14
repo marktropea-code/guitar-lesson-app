@@ -39,9 +39,9 @@ describe('fret positions', () => {
 });
 
 describe('string positions', () => {
-  it('high E is on one side and low E on the other, centred on the neck', () => {
-    expect(stringY(1, 0)).toBeCloseTo(-DEFAULT_GUITAR.stringSpreadAtNut / 2, 10);
-    expect(stringY(6, 0)).toBeCloseTo(DEFAULT_GUITAR.stringSpreadAtNut / 2, 10);
+  it('high E is on the positive-y side and low E on the negative side (a right-handed guitar)', () => {
+    expect(stringY(1, 0)).toBeCloseTo(DEFAULT_GUITAR.stringSpreadAtNut / 2, 10);
+    expect(stringY(6, 0)).toBeCloseTo(-DEFAULT_GUITAR.stringSpreadAtNut / 2, 10);
     expect(stringY(1, 0.2) + stringY(6, 0.2)).toBeCloseTo(0, 10);
   });
 
@@ -49,7 +49,7 @@ describe('string positions', () => {
     const ys = [1, 2, 3, 4, 5, 6].map((s) => stringY(s, 0.1));
     const gaps = ys.slice(1).map((y, i) => y - ys[i]);
     for (const g of gaps) expect(g).toBeCloseTo(gaps[0], 10);
-    expect(gaps[0]).toBeGreaterThan(0);
+    expect(gaps[0]).toBeLessThan(0);
   });
 
   it('strings fan out towards the bridge, and the fingerboard widens with them', () => {
@@ -65,6 +65,14 @@ describe('string positions', () => {
   it('rejects strings that do not exist', () => {
     expect(() => stringY(0, 0)).toThrow();
     expect(() => stringY(7, 0)).toThrow();
+  });
+});
+
+describe('handedness', () => {
+  it('looking at the top with the headstock on the left, the low E is at the bottom', () => {
+    // x points from the nut towards the body (to the right), z out of the top towards the viewer,
+    // so y points up the screen. The low E must have the lower y.
+    expect(stringY(6, 0.2)).toBeLessThan(stringY(1, 0.2));
   });
 });
 

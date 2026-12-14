@@ -6,6 +6,7 @@ import { convertAsciiTab } from './music/asciiTab/convert';
 import { DEMO_TAB } from './music/demoRiff';
 import { useAlphaTab } from './player/useAlphaTab';
 import { GuitarScene } from './scene/GuitarScene';
+import { VIEWS, type ViewName } from './scene/views';
 
 function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -24,6 +25,7 @@ function App() {
   const [dragging, setDragging] = useState(false);
   const [show3d, setShow3d] = useState(true);
   const [viewResets, setViewResets] = useState(0);
+  const [view, setView] = useState<ViewName>('pov');
 
   const { loadTex } = player;
   useEffect(() => {
@@ -125,6 +127,18 @@ function App() {
             <input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} /> 3D guitar
           </label>
           {show3d && (
+            <label>
+              View{' '}
+              <select value={view} onChange={(e) => setView(e.target.value as ViewName)}>
+                {(Object.keys(VIEWS) as ViewName[]).map((name) => (
+                  <option key={name} value={name}>
+                    {VIEWS[name].label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {show3d && (
             <button type="button" onClick={() => setViewResets((n) => n + 1)}>
               Reset view
             </button>
@@ -144,7 +158,7 @@ function App() {
         />
       )}
 
-      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} />}
+      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} view={view} />}
 
       <div className="score-scroll" ref={player.scrollRef}>
         <div ref={player.renderRef} />

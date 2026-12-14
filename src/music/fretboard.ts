@@ -7,8 +7,10 @@
  *
  * Coordinates (the "neck frame"):
  *   x runs along the strings: 0 at the nut, increasing towards the bridge.
- *   y runs across the strings: string 1 (high E) at negative y, string 6 (low E) at positive y.
- *   z points up out of the fingerboard.
+ *   y runs across the strings: string 1 (high E) at positive y, string 6 (low E) at negative y.
+ *   z points up out of the fingerboard (the way the guitar's top faces).
+ * This is a right-handed guitar: looking at its top with the headstock on the left,
+ * the low E is at the bottom. (Getting y the other way round makes a left-handed guitar.)
  */
 
 export interface GuitarDimensions {
@@ -76,7 +78,7 @@ export function stringY(stringNumber: number, x: number, dims: GuitarDimensions 
     throw new RangeError(`String ${stringNumber} does not exist on a ${dims.stringCount}-string guitar`);
   }
   const fraction = dims.stringCount === 1 ? 0.5 : (stringNumber - 1) / (dims.stringCount - 1);
-  return stringSpreadAt(x, dims) * (fraction - 0.5);
+  return stringSpreadAt(x, dims) * (0.5 - fraction);
 }
 
 /** Height of the strings above the fingerboard at distance x from the nut. */

@@ -13,16 +13,22 @@ import type { Timeline } from '../music/timeline';
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 import { FretboardNotes } from './FretboardNotes';
 import { GuitarModel } from './GuitarModel';
+import { viewCentre, VIEWS, type ViewName } from './views';
 
-/** The part of the guitar the starting view should frame: headstock to sound hole, in metres. */
-const VIEW_CENTRE = new THREE.Vector3(0.29, 0.0, 0);
+/** How much of the guitar the starting view should fit, in metres: headstock to sound hole. */
 const VIEW_WIDTH = 0.98;
 const VIEW_HEIGHT = 0.2;
-/** Looking down at the neck from slightly in front, like glancing at your own fretboard. */
-const VIEW_DIRECTION = new THREE.Vector3(0, -0.5, 1).normalize();
 
 /** Places the camera so the whole neck fits the window, whatever its shape. */
-function CameraRig({ controlsRef, resetCount }: { controlsRef: RefObject<OrbitControlsImpl | null>; resetCount: number }) {
+function CameraRig({
+  controlsRef,
+  resetCount,
+  view,
+}: {
+  controlsRef: RefObject<OrbitControlsImpl | null>;
+  resetCount: number;
+  view: ViewName;
+}) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const width = useThree((s) => s.size.width);
   const height = useThree((s) => s.size.height);
@@ -32,16 +38,17 @@ function CameraRig({ controlsRef, resetCount }: { controlsRef: RefObject<OrbitCo
     const aspect = width / Math.max(1, height);
     const hHalf = Math.atan(Math.tan(vHalf) * aspect);
     const distance = Math.max(VIEW_WIDTH / 2 / Math.tan(hHalf), VIEW_HEIGHT / 2 / Math.tan(vHalf));
-    camera.position.copy(VIEW_CENTRE).addScaledVector(VIEW_DIRECTION, distance);
+    const centre = viewCentre(view);
+    camera.position.copy(centre).addScaledVector(VIEWS[view].cameraDirection, distance);
     camera.up.set(0, 1, 0);
-    camera.lookAt(VIEW_CENTRE);
+    camera.lookAt(centre);
     camera.updateProjectionMatrix();
     const controls = controlsRef.current;
     if (controls) {
-      controls.target.copy(VIEW_CENTRE);
+      controls.target.copy(centre);
       controls.update();
     }
-  }, [camera, width, height, controlsRef, resetCount]);
+  }, [camera, width, height, controlsRef, resetCount, view]);
 
   return null;
 }
@@ -50,9 +57,10 @@ interface Props {
   timeline: Timeline | null;
   clockRef: RefObject<ClockAnchor>;
   resetCount: number;
+  view: ViewName;
 }
 
-export function GuitarScene({ timeline, clockRef, resetCount }: Props) {
+export function GuitarScene({ timeline, clockRef, resetCount, view }: Props) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const notGuitar = timeline !== null && timeline.stringCount !== 6;
   return (
@@ -62,10 +70,12 @@ export function GuitarScene({ timeline, clockRef, resetCount }: Props) {
         <hemisphereLight args={['#ffffff', '#3a3330', 0.9]} />
         <directionalLight position={[0.3, -0.6, 1.2]} intensity={1.6} castShadow />
         <directionalLight position={[-0.6, 0.8, 0.6]} intensity={0.5} />
-        <GuitarModel />
-        <FretboardNotes timeline={timeline} clockRef={clockRef} />
+        <group rotation={VIEWS[view].guitarRotation}>
+          <GuitarModel />
+          <FretboardNotes timeline={timeline} clockRef={clockRef} />
+        </group>
         <OrbitControls ref={controlsRef} makeDefault enableDamping minDistance={0.15} maxDistance={3} />
-        <CameraRig controlsRef={controlsRef} resetCount={resetCount} />
+        <CameraRig controlsRef={controlsRef} resetCount={resetCount} view={view} />
       </Canvas>
       {notGuitar && <p className="scene-note">The 3D guitar shows 6-string guitar tracks. Pick a guitar track to see the notes.</p>}
     </div>
