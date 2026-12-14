@@ -31,6 +31,8 @@ export interface Placement {
   noteIndex: number;
   startMs: number;
   endMs: number;
+  /** The note slides into the next note on its string, so the finger stays down and slides. */
+  slideOut?: boolean;
 }
 
 export interface Barre {
@@ -173,6 +175,9 @@ function shapeCost(notes: FrettedNote[], fingers: Finger[]): number {
   });
   const used = [...byFinger.keys()].sort((a, b) => a - b);
   for (const f of used) if (new Set(byFinger.get(f)).size > 1) return Infinity; // one finger, two frets
+  // A finger can't play below where it naturally sits: the pinky can't reach fret 1 or 2 with the index
+  // finger in front of the nut. (Squeezing one fret, like the ring finger on fret 2, is fine.)
+  for (const f of used) if (byFinger.get(f)![0] - (f - 1) < 0) return Infinity;
   for (let i = 0; i + 1 < used.length; i++) {
     const fa = used[i];
     const fb = used[i + 1];
@@ -364,7 +369,15 @@ export function assignFingering(timeline: Timeline): FingeringResult {
     const placements: Placement[] = step.notes.map((n, i) => {
       const note = notes[n.noteIndex];
       fingerOf[n.noteIndex] = opt.fingers[i];
-      return { finger: opt.fingers[i], string: n.string, fret: n.fret, noteIndex: n.noteIndex, startMs: note.startMs, endMs: note.endMs };
+      return {
+        finger: opt.fingers[i],
+        string: n.string,
+        fret: n.fret,
+        noteIndex: n.noteIndex,
+        startMs: note.startMs,
+        endMs: note.endMs,
+        slideOut: n.slideOut,
+      };
     });
     const groupNotes = step.indexes.map((i) => notes[i]);
     return {

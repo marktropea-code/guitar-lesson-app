@@ -90,6 +90,20 @@ describe('handStateAt', () => {
     expect(finger(s, 1).to).toEqual({ string: 6, fret: 1 });
   });
 
+  it('in a slide the finger stays pressed while it moves', () => {
+    const raw: RawNote[] = [
+      { startTick: 0, durationTicks: Q, string: 4, fret: 2, midi: 52, slideOut: true },
+      { startTick: Q, durationTicks: Q, string: 4, fret: 4, midi: 54 },
+    ];
+    const f = assignFingering(buildTimeline(raw, [{ tick: 0, bpm: 60 }]));
+    const m = prepareHandMotion(f.events);
+    const s = handStateAt(m, 1000 - MAX_LEAD_MS / 2)!;
+    const sliding = s.fingers.find((x) => x.to.string === 4)!;
+    expect(sliding.blend).toBeGreaterThan(0);
+    expect(sliding.blend).toBeLessThan(1);
+    expect(sliding.pressed).toBe(1);
+  });
+
   it('returns null when nothing is fretted', () => {
     const { motion: m } = motionFor([[0, 1, 6, 0]]);
     expect(handStateAt(m, 0)).toBeNull();

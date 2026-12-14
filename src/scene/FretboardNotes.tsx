@@ -3,7 +3,8 @@
  * note every string is sounding and moves that string's marker there:
  *   - a fretted note: a glowing dot where the fingertip presses, and the vibrating part
  *     of the string (from that fret to the bridge) glows and shimmers;
- *   - an open string: the whole string glows, with a dot just past the nut;
+ *   - an open string: the whole string glows white, with a dot just past the nut;
+ *   - fretted dots and strings take the colour of the finger playing them (sceneGeometry.ts);
  *   - a muted note: a grey X.
  * Nothing re-renders in React while playing; meshes are updated directly for smoothness.
  */
@@ -14,10 +15,13 @@ import { DEFAULT_GUITAR, fretPressPoint, fretX, pointOnString } from '../music/f
 import { songTimeAt, type ClockAnchor } from '../music/playbackClock';
 import { notesByString, stringStatesAt } from '../music/stringActivity';
 import type { Timeline } from '../music/timeline';
-import { cylinderBetween, STRING_RADII } from './sceneGeometry';
+import { cylinderBetween, FINGER_COLORS, OPEN_STRING_COLOR, STRING_RADII } from './sceneGeometry';
 
 const FRETTED_COLOR = new THREE.Color('#ffb020');
-const OPEN_COLOR = new THREE.Color('#4ade80');
+const OPEN_COLOR = new THREE.Color(OPEN_STRING_COLOR);
+const FINGER_THREE_COLORS: Record<number, THREE.Color> = Object.fromEntries(
+  Object.entries(FINGER_COLORS).map(([finger, hex]) => [finger, new THREE.Color(hex)]),
+);
 const MUTED_COLOR = new THREE.Color('#9ca3af');
 const dims = DEFAULT_GUITAR;
 const MARKER_RADIUS = 0.0048;
@@ -27,6 +31,8 @@ const SHIMMER_AMPLITUDE = 0.0005;
 interface Props {
   timeline: Timeline | null;
   clockRef: RefObject<ClockAnchor>;
+  /** Finger for each timeline note (from fingering.ts), to colour dots by finger. */
+  fingerOf: number[] | null;
 }
 
 interface StringMeshes {
@@ -40,8 +46,9 @@ const STRING_INDEXES = Array.from({ length: dims.stringCount }, (_, i) => i);
 const tmpA = new THREE.Vector3();
 const tmpB = new THREE.Vector3();
 
-export function FretboardNotes({ timeline, clockRef }: Props) {
+export function FretboardNotes({ timeline, clockRef, fingerOf }: Props) {
   const byString = useMemo(() => (timeline && timeline.stringCount === dims.stringCount ? notesByString(timeline) : null), [timeline]);
+  const noteIndex = useMemo(() => new Map(timeline?.notes.map((n, i) => [n, i]) ?? []), [timeline]);
   const meshes = useRef<StringMeshes[]>(Array.from({ length: dims.stringCount }, () => ({ marker: null, halo: null, muted: null, glowString: null })));
 
   useFrame(({ clock }) => {
@@ -69,7 +76,8 @@ export function FretboardNotes({ timeline, clockRef }: Props) {
           const p = isOpen ? pointOnString(stringNumber, 0.007) : fretPressPoint(stringNumber, note.fret);
           m.marker.position.set(p.x, p.y, p.z + MARKER_RADIUS * 0.6);
           m.halo.position.copy(m.marker.position);
-          const color = isOpen ? OPEN_COLOR : FRETTED_COLOR;
+          const finger = fingerOf?.[noteIndex.get(note) ?? -1] ?? 0;
+          const color = isOpen ? OPEN_COLOR : (FINGER_THREE_COLORS[finger] ?? FRETTED_COLOR);
           const markerMat = m.marker.material as THREE.MeshStandardMaterial;
           markerMat.color.copy(color);
           markerMat.emissive.copy(color);
@@ -108,7 +116,8 @@ export function FretboardNotes({ timeline, clockRef }: Props) {
           m.glowString.quaternion.copy(quaternion);
           m.glowString.scale.set(1, length, 1);
           const mat = m.glowString.material as THREE.MeshBasicMaterial;
-          mat.color.copy(isOpen ? OPEN_COLOR : FRETTED_COLOR);
+          const finger = fingerOf?.[noteIndex.get(note) ?? -1] ?? 0;
+          mat.color.copy(isOpen ? OPEN_COLOR : (FINGER_THREE_COLORS[finger] ?? FRETTED_COLOR));
           mat.opacity = 0.25 + 0.6 * glow;
         }
       }

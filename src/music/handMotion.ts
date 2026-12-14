@@ -8,6 +8,7 @@
  * - Fingers arrive a moment before the note so they're down when it sounds.
  * - The move gets shorter when notes come quickly, so fast runs stay in time.
  * - A finger that plays the same string and fret in the next event just stays down.
+ * - In a slide, the finger stays pressed and slides along the string to the next fret.
  * - Fingers with nothing to play hover over "their" fret (hand position + finger − 1).
  *
  * Pure logic; the 3D hand turns these states into joint positions.
@@ -187,9 +188,17 @@ export function handStateAt(motion: HandMotion, nowMs: number): HandState | null
       return { finger, from: from.target, to: to.target, blend: handBlend, pressed: handBlend < 1 ? prevPressed * (1 - handBlend) : 0, barre: null };
     }
 
+    const slides =
+      k > 0 &&
+      from.placement !== null &&
+      !!from.placement.slideOut &&
+      from.target.string === to.target.string &&
+      from.target.fret !== to.target.fret;
+
     const blend = staysDown ? 1 : handBlend;
     let pressed: number;
     if (staysDown) pressed = releaseAmount(to.placement.endMs, nowMs);
+    else if (slides) pressed = blend < 1 ? 1 : releaseAmount(to.placement.endMs, nowMs);
     else if (blend < 1) pressed = 0;
     else pressed = clamp01((nowMs - moveEnd) / Math.max(1, press)) * releaseAmount(to.placement.endMs, nowMs);
     return { finger, from: from.target, to: to.target, blend, pressed, barre };

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_GUITAR,
+  pressXAtFret,
   fingerboardWidthAt,
   fretPressPoint,
   fretSpaceCentreX,
@@ -65,6 +66,16 @@ describe('string positions', () => {
   it('rejects strings that do not exist', () => {
     expect(() => stringY(0, 0)).toThrow();
     expect(() => stringY(7, 0)).toThrow();
+  });
+});
+
+describe('pressXAtFret', () => {
+  it('matches the press point on whole frets and goes smoothly in between', () => {
+    expect(pressXAtFret(5)).toBeCloseTo(fretPressPoint(1, 5).x, 10);
+    const mid = pressXAtFret(5.5);
+    expect(mid).toBeGreaterThan(fretPressPoint(1, 5).x);
+    expect(mid).toBeLessThan(fretPressPoint(1, 6).x);
+    expect(pressXAtFret(20)).toBeCloseTo(fretPressPoint(1, 20).x, 10);
   });
 });
 

@@ -70,6 +70,8 @@ export function useAlphaTab() {
       },
     });
     apiRef.current = api;
+    // Troubleshooting in the browser console while developing: window.__alphaTab
+    if (import.meta.env.DEV) (window as unknown as { __alphaTab?: alphaTab.AlphaTabApi }).__alphaTab = api;
     const update = (patch: Partial<PlayerStatus>) => setStatus((s) => ({ ...s, ...patch }));
 
     api.soundFontLoad.on((e) => update({ soundLoadedPercent: Math.round((e.loaded / Math.max(1, e.total)) * 100) }));

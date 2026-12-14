@@ -125,6 +125,15 @@ describe('slides', () => {
   });
 });
 
+describe('low frets', () => {
+  it('never puts the pinky on the 1st or 2nd fret', () => {
+    for (const fret of [1, 2]) {
+      const r = run([4, fret]);
+      expect(r.events[0].placements[0].finger).toBeLessThan(4);
+    }
+  });
+});
+
 describe('general rules', () => {
   it('open strings and muted notes need no finger', () => {
     const r = song('x32010');

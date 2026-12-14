@@ -5,12 +5,15 @@
  */
 import { OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
-import { useEffect, useRef, type ComponentRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react';
 import * as THREE from 'three';
+import { assignFingering } from '../music/fingering';
+import { prepareHandMotion } from '../music/handMotion';
 import type { ClockAnchor } from '../music/playbackClock';
 import type { Timeline } from '../music/timeline';
 
 type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
+import { FrettingHand } from './FrettingHand';
 import { FretboardNotes } from './FretboardNotes';
 import { GuitarModel } from './GuitarModel';
 import { viewCentre, VIEWS, type ViewName } from './views';
@@ -58,11 +61,18 @@ interface Props {
   clockRef: RefObject<ClockAnchor>;
   resetCount: number;
   view: ViewName;
+  showHand: boolean;
 }
 
-export function GuitarScene({ timeline, clockRef, resetCount, view }: Props) {
+export function GuitarScene({ timeline, clockRef, resetCount, view, showHand }: Props) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const notGuitar = timeline !== null && timeline.stringCount !== 6;
+  // Choose fingers once per song (or track), then the hand and the dots both use it.
+  const fingering = useMemo(() => (timeline && !notGuitar ? assignFingering(timeline) : null), [timeline, notGuitar]);
+  const motion = useMemo(() => (fingering ? prepareHandMotion(fingering.events) : null), [fingering]);
+  useEffect(() => {
+    if (import.meta.env.DEV) (window as unknown as { __fingering?: unknown }).__fingering = fingering;
+  }, [fingering]);
   return (
     <div className="guitar-scene">
       <Canvas camera={{ fov: 30, near: 0.01, far: 20 }} dpr={[1, 2]} shadows={{ type: THREE.PCFShadowMap }}>
@@ -72,7 +82,8 @@ export function GuitarScene({ timeline, clockRef, resetCount, view }: Props) {
         <directionalLight position={[-0.6, 0.8, 0.6]} intensity={0.5} />
         <group rotation={VIEWS[view].guitarRotation}>
           <GuitarModel />
-          <FretboardNotes timeline={timeline} clockRef={clockRef} />
+          <FretboardNotes timeline={timeline} clockRef={clockRef} fingerOf={fingering?.fingerOf ?? null} />
+          {showHand && <FrettingHand motion={motion} clockRef={clockRef} />}
         </group>
         <OrbitControls ref={controlsRef} makeDefault enableDamping minDistance={0.15} maxDistance={3} />
         <CameraRig controlsRef={controlsRef} resetCount={resetCount} view={view} />

@@ -106,6 +106,19 @@ export function fretPressPoint(stringNumber: number, fret: number, dims: GuitarD
   return pointOnString(stringNumber, lower + (upper - lower) * dims.pressPoint, dims);
 }
 
+/**
+ * Distance from the nut where a finger presses at a fret that can be in-between (for a hand
+ * sliding along the neck). Fret 2.5 is halfway between the press points of frets 2 and 3.
+ * Below fret 1 it extends the spacing of fret 1 towards the nut.
+ */
+export function pressXAtFret(fret: number, dims: GuitarDimensions = DEFAULT_GUITAR): number {
+  const pressX = (n: number) => fretPressPoint(1, n, dims).x;
+  const clamped = Math.min(Math.max(fret, 1), dims.fretCount);
+  const lower = Math.min(Math.floor(clamped), dims.fretCount - 1);
+  const t = clamped - lower;
+  return pressX(lower) + (pressX(lower + 1) - pressX(lower)) * t;
+}
+
 /** The middle of the space between two frets, along the neck (used for inlay dots). */
 export function fretSpaceCentreX(fret: number, dims: GuitarDimensions = DEFAULT_GUITAR): number {
   return (fretX(fret - 1, dims) + fretX(fret, dims)) / 2;

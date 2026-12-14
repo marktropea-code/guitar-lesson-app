@@ -17,3 +17,14 @@ export function cylinderBetween(
   return { position: new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), quaternion, length };
 }
 
+
+/** Finger colours, by finger number: 1 index blue, 2 middle green, 3 ring orange, 4 pinky purple. */
+export const FINGER_COLORS: Record<number, string> = {
+  1: '#3b82f6',
+  2: '#22c55e',
+  3: '#f97316',
+  4: '#a855f7',
+};
+export const SKIN_COLOR = '#e3b08a';
+/** Open strings glow white so they don't look like a finger colour. */
+export const OPEN_STRING_COLOR = '#e8f4ff';

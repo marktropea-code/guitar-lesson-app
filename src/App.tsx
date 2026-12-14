@@ -26,6 +26,7 @@ function App() {
   const [show3d, setShow3d] = useState(true);
   const [viewResets, setViewResets] = useState(0);
   const [view, setView] = useState<ViewName>('pov');
+  const [showHand, setShowHand] = useState(true);
 
   const { loadTex } = player;
   useEffect(() => {
@@ -128,6 +129,11 @@ function App() {
           </label>
           {show3d && (
             <label>
+              <input type="checkbox" checked={showHand} onChange={(e) => setShowHand(e.target.checked)} /> Hand
+            </label>
+          )}
+          {show3d && (
+            <label>
               View{' '}
               <select value={view} onChange={(e) => setView(e.target.value as ViewName)}>
                 {(Object.keys(VIEWS) as ViewName[]).map((name) => (
@@ -158,7 +164,7 @@ function App() {
         />
       )}
 
-      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} view={view} />}
+      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} view={view} showHand={showHand} />}
 
       <div className="score-scroll" ref={player.scrollRef}>
         <div ref={player.renderRef} />
