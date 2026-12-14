@@ -15,6 +15,10 @@ export interface RawNote {
   midi: number;
   /** A muted "x" note. */
   dead?: boolean;
+  /** Left-hand finger written in the file (1 index … 4 pinky), if any. */
+  finger?: number;
+  /** This note slides into the next note on its string (so the same finger keeps playing). */
+  slideOut?: boolean;
 }
 
 export interface TempoChange {

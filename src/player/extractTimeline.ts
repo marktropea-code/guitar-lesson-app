@@ -39,6 +39,9 @@ export function extractTimeline(
             fret: note.fret,
             midi: note.realValue,
             dead: note.isDead || undefined,
+            // Fingering written in the file: alphaTab uses 1–4 for index to pinky, negative for "not given".
+            slideOut: note.slideOutType !== 0 || undefined,
+            finger: note.leftHandFinger >= 1 && note.leftHandFinger <= 4 ? note.leftHandFinger : undefined,
           });
         }
       }
