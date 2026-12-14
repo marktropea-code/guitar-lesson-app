@@ -11,7 +11,7 @@
  * joint), middle, and distal (to the tip).
  */
 import * as THREE from 'three';
-import { DEFAULT_GUITAR, pressXAtFret, pointOnString, stringHeightAt, stringY, type GuitarDimensions } from '../music/fretboard';
+import { DEFAULT_GUITAR, fretX, pressXAtFret, pointOnString, stringHeightAt, stringY, type GuitarDimensions } from '../music/fretboard';
 import type { Barre } from '../music/fingering';
 import type { FingerTarget, HandState } from '../music/handMotion';
 
@@ -87,22 +87,53 @@ export function knucklePosition(finger: number, handFret: number, dims: GuitarDi
 }
 
 /** Where a fingertip's centre goes to press (or hover over) a string at a fret. */
-export function fingertipPoint(target: FingerTarget, finger: number, lift: number, dims: GuitarDimensions = DEFAULT_GUITAR): THREE.Vector3 {
+export function fingertipPoint(
+  target: FingerTarget,
+  finger: number,
+  lift: number,
+  dims: GuitarDimensions = DEFAULT_GUITAR,
+  /** Shift along the neck, as a fraction of the fret's width (negative = towards the nut). */
+  fretShift = 0,
+): THREE.Vector3 {
   const fret = Math.min(Math.max(target.fret, 1), dims.fretCount);
-  const x = pressXAtFret(fret, dims);
+  const width = fretX(Math.ceil(fret), dims) - fretX(Math.ceil(fret) - 1, dims);
+  const x = pressXAtFret(fret, dims) + fretShift * width;
   const p = pointOnString(Math.min(Math.max(Math.round(target.string), 1), dims.stringCount), x, dims);
   const radius = FINGER_BONES[finger - 1].radius * 0.85;
   return new THREE.Vector3(p.x, p.y, p.z + radius * 0.75 + lift);
 }
 
-/** Joints of a finger reaching `tip` from `knuckle`, landing nearly upright. */
+/**
+ * How much a finger straightens when it reaches across the neck, by how far the tip is from
+ * the knuckle (as a fraction of the finger's length). On near strings the fingertip lands
+ * leaning back towards the palm, with the finger well arched. On far strings (like the ring
+ * finger on the A string in an F barre) the fingertip stands upright or leans slightly past
+ * upright, which lets the rest of the finger straighten and lie lower, so it doesn't tower
+ * over its neighbours. (Mark's feedback on the F barre, 2026-12-14.)
+ */
+const FLATTEN_FROM_REACH = 0.45;
+const FLATTEN_FULL_REACH = 0.7;
+const MAX_FLATTEN = 1;
+/** Fingertip direction for a fully straightened finger: just past upright, away from the palm. */
+const FAR_DISTAL_DIRECTION = new THREE.Vector3(0, -0.3, 1).normalize();
+
+export function flattenAmount(knuckle: THREE.Vector3, tip: THREE.Vector3, bones: FingerBones): number {
+  const ratio = knuckle.distanceTo(tip) / (bones.proximal + bones.middle + bones.distal);
+  const t = (ratio - FLATTEN_FROM_REACH) / (FLATTEN_FULL_REACH - FLATTEN_FROM_REACH);
+  return Math.min(1, Math.max(0, t)) * MAX_FLATTEN;
+}
+
+/** Joints of a finger reaching `tip` from `knuckle`: nearly upright on near strings, flatter on far ones. */
 export function solveFinger(knuckle: THREE.Vector3, tip: THREE.Vector3, bones: FingerBones): FingerPose {
   const reach = bones.proximal + bones.middle - 1e-4;
   const towardKnuckle = new THREE.Vector3().subVectors(knuckle, tip).normalize();
-  // Keep the last bone upright if possible; tilt it towards the knuckle when the finger can't otherwise reach.
-  let dip = tip.clone().addScaledVector(DISTAL_DIRECTION, bones.distal);
+  // Stand the last bone up more the further the finger reaches; tilt it towards the knuckle only if
+  // the finger still can't reach.
+  const flatten = flattenAmount(knuckle, tip, bones);
+  const distalDirection = DISTAL_DIRECTION.clone().lerp(FAR_DISTAL_DIRECTION, flatten).normalize();
+  let dip = tip.clone().addScaledVector(distalDirection, bones.distal);
   for (let t = 0.1; dip.distanceTo(knuckle) > reach && t <= 1.0001; t += 0.1) {
-    const dir = DISTAL_DIRECTION.clone().lerp(towardKnuckle, t).normalize();
+    const dir = distalDirection.clone().lerp(towardKnuckle, t).normalize();
     dip = tip.clone().addScaledVector(dir, bones.distal);
   }
   const pip = solveTwoBone(knuckle, dip, bones.proximal, bones.middle, PIP_POLE);
@@ -128,13 +159,33 @@ export function solveBarre(knuckle: THREE.Vector3, barre: Barre, lift: number, d
 }
 
 /** The whole hand for a moment of the song. */
+/**
+ * When several fingers press the same fret (ring and pinky in an F barre, three fingers in an
+ * A chord), spread them along the fret space so they sit side by side instead of stacking:
+ * the lower-numbered finger a little towards the nut, the higher one towards the fret wire.
+ * Returns each finger's shift as a fraction of the fret width.
+ */
+export function sameFretShifts(state: HandState): number[] {
+  const shifts = [0, 0, 0, 0];
+  const pressing = state.fingers.filter((f) => f.pressed > 0 && !f.barre);
+  for (const f of pressing) {
+    const sharing = pressing.filter((g) => g.to.fret === f.to.fret).map((g) => g.finger).sort((a, b) => a - b);
+    if (sharing.length < 2) continue;
+    const rank = sharing.indexOf(f.finger);
+    // Spread over about a third of the fret, centred a little behind the usual press point.
+    shifts[f.finger - 1] = -0.12 + (rank / (sharing.length - 1)) * 0.3 - 0.06;
+  }
+  return shifts;
+}
+
 export function solveHand(state: HandState, dims: GuitarDimensions = DEFAULT_GUITAR): HandPose {
+  const shifts = sameFretShifts(state);
   const fingers = state.fingers.map((f): FingerPose => {
     const knuckle = knucklePosition(f.finger, state.handFret, dims);
     const lift = (1 - f.pressed) * HOVER_HEIGHT + Math.sin(Math.PI * f.blend) * MOVE_ARC * (f.blend > 0 && f.blend < 1 ? 1 : 0);
     if (f.barre && f.pressed > 0) return solveBarre(knuckle, f.barre, lift, dims);
     const from = fingertipPoint(f.from, f.finger, 0, dims);
-    const to = fingertipPoint(f.to, f.finger, 0, dims);
+    const to = fingertipPoint(f.to, f.finger, 0, dims, shifts[f.finger - 1]);
     const tip = from.lerp(to, f.blend);
     tip.z += lift;
     return solveFinger(knuckle, tip, FINGER_BONES[f.finger - 1]);

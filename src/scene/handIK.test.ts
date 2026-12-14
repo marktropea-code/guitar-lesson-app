@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Finger } from '../music/fingering';
 import { fretPressPoint } from '../music/fretboard';
 import type { HandState } from '../music/handMotion';
-import { FINGER_BONES, fingertipPoint, knucklePosition, solveFinger, solveHand, solveTwoBone } from './handIK';
+import { FINGER_BONES, fingertipPoint, knucklePosition, sameFretShifts, solveFinger, solveHand, solveTwoBone } from './handIK';
 
 describe('solveTwoBone', () => {
   it('keeps both bone lengths and reaches a reachable target', () => {
@@ -79,5 +79,39 @@ describe('hand shape', () => {
   it('a lifted finger hovers above the strings', () => {
     const pose = solveHand(stateWith(5, []));
     expect(pose.fingers[0].joints[3].z).toBeGreaterThan(0.01);
+  });
+});
+
+describe('F barre (Mark\'s feedback: the ring finger hid the pinky)', () => {
+  const state: HandState = {
+    handFret: 1,
+    fingers: [
+      { finger: 1, from: { string: 6, fret: 1 }, to: { string: 6, fret: 1 }, blend: 1, pressed: 1, barre: { fret: 1, fromString: 1, toString: 6 } },
+      { finger: 2, from: { string: 3, fret: 2 }, to: { string: 3, fret: 2 }, blend: 1, pressed: 1, barre: null },
+      { finger: 3, from: { string: 5, fret: 3 }, to: { string: 5, fret: 3 }, blend: 1, pressed: 1, barre: null },
+      { finger: 4, from: { string: 4, fret: 3 }, to: { string: 4, fret: 3 }, blend: 1, pressed: 1, barre: null },
+    ],
+  };
+  const pose = solveHand(state);
+
+  it('the ring finger reaching the A string is fairly straight, not high-arched', () => {
+    expect(pose.fingers[2].joints[1].z).toBeLessThan(0.032);
+  });
+
+  it('ring and pinky on the same fret sit side by side', () => {
+    const ringTip = pose.fingers[2].joints[3];
+    const pinkyTip = pose.fingers[3].joints[3];
+    expect(pinkyTip.x - ringTip.x).toBeGreaterThan(0.008);
+  });
+
+  it('both still press behind the 3rd fret wire', () => {
+    const shifts = sameFretShifts(state);
+    expect(shifts[2]).toBeLessThan(0);
+    expect(shifts[3]).toBeGreaterThan(0);
+    for (const f of [3, 4]) {
+      const tip = pose.fingers[f - 1].joints[3];
+      expect(tip.x).toBeGreaterThan(fretPressPoint(1, 2).x);
+      expect(tip.x).toBeLessThan(fretPressPoint(1, 3).x + 0.006);
+    }
   });
 });

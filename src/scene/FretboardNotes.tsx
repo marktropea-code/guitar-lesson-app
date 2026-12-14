@@ -3,7 +3,7 @@
  * note every string is sounding and moves that string's marker there:
  *   - a fretted note: a glowing dot where the fingertip presses, and the vibrating part
  *     of the string (from that fret to the bridge) glows and shimmers;
- *   - an open string: the whole string glows white, with a dot just past the nut;
+ *   - an open string: the whole string glows white, with a dot on the headstock side of the nut;
  *   - fretted dots and strings take the colour of the finger playing them (sceneGeometry.ts);
  *   - a muted note: a grey X.
  * Nothing re-renders in React while playing; meshes are updated directly for smoothness.
@@ -25,6 +25,8 @@ const FINGER_THREE_COLORS: Record<number, THREE.Color> = Object.fromEntries(
 const MUTED_COLOR = new THREE.Color('#9ca3af');
 const dims = DEFAULT_GUITAR;
 const MARKER_RADIUS = 0.0048;
+/** Where open-string dots sit: past the nut, towards the tuning pegs (Mark's request, 2026-12-14). */
+const OPEN_MARKER_X = -0.011;
 /** How far the glowing string shimmers, in metres. Small, just enough to see. */
 const SHIMMER_AMPLITUDE = 0.0005;
 
@@ -73,7 +75,8 @@ export function FretboardNotes({ timeline, clockRef, fingerOf }: Props) {
         m.marker.visible = showDot;
         m.halo.visible = showDot;
         if (showDot && note) {
-          const p = isOpen ? pointOnString(stringNumber, 0.007) : fretPressPoint(stringNumber, note.fret);
+          // Open strings are marked just past the nut, on the headstock side, so they never look like a 1st-fret note.
+          const p = isOpen ? pointOnString(stringNumber, OPEN_MARKER_X) : fretPressPoint(stringNumber, note.fret);
           m.marker.position.set(p.x, p.y, p.z + MARKER_RADIUS * 0.6);
           m.halo.position.copy(m.marker.position);
           const finger = fingerOf?.[noteIndex.get(note) ?? -1] ?? 0;
