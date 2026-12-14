@@ -4,7 +4,8 @@
  */
 import * as alphaTab from '@coderline/alphatab';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Timeline } from '../music/timeline';
+import { songTimeAt, type ClockAnchor } from '../music/playbackClock';
+import { ticksToMs, type Timeline } from '../music/timeline';
 import { extractTimeline } from './extractTimeline';
 
 export interface SongInfo {
@@ -48,6 +49,9 @@ export function useAlphaTab() {
   const [song, setSong] = useState<SongInfo | null>(null);
   const [trackIndex, setTrackIndex] = useState(0);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const timelineRef = useRef<Timeline | null>(null);
+  /** Last known song position, for smooth animation between alphaTab's position reports. */
+  const clockRef = useRef<ClockAnchor>({ songMs: 0, wallMs: 0, playing: false, speed: 1 });
 
   useEffect(() => {
     if (!renderRef.current || !scrollRef.current) return;
@@ -70,10 +74,19 @@ export function useAlphaTab() {
 
     api.soundFontLoad.on((e) => update({ soundLoadedPercent: Math.round((e.loaded / Math.max(1, e.total)) * 100) }));
     api.playerReady.on(() => update({ ready: true, soundLoadedPercent: 100 }));
-    api.playerStateChanged.on((e) => update({ playing: e.state === alphaTab.synth.PlayerState.Playing }));
-    api.playerPositionChanged.on((e) =>
-      update({ currentMs: e.currentTime, endMs: e.endTime, currentTick: e.currentTick }),
-    );
+    api.playerStateChanged.on((e) => {
+      const playing = e.state === alphaTab.synth.PlayerState.Playing;
+      const now = performance.now();
+      const songMs = e.stopped ? 0 : songTimeAt(clockRef.current, now);
+      clockRef.current = { songMs, wallMs: now, playing, speed: api.playbackSpeed };
+      update({ playing });
+    });
+    api.playerPositionChanged.on((e) => {
+      // Our timeline measures time from ticks at normal speed, so convert the tick the same way.
+      const songMs = timelineRef.current ? ticksToMs(e.currentTick, timelineRef.current.tempos) : e.currentTime;
+      clockRef.current = { ...clockRef.current, songMs, wallMs: performance.now(), speed: api.playbackSpeed };
+      update({ currentMs: e.currentTime, endMs: e.endTime, currentTick: e.currentTick });
+    });
     api.error.on((e) => update({ error: e.message }));
     api.scoreLoaded.on((score) => {
       const tracks = score.tracks.map((t) => ({ index: t.index, name: t.name || `Track ${t.index + 1}`, isGuitar: isGuitarLike(t) }));
@@ -141,6 +154,10 @@ export function useAlphaTab() {
   const playPause = useCallback(() => apiRef.current?.playPause(), []);
   const stop = useCallback(() => apiRef.current?.stop(), []);
 
+  useEffect(() => {
+    timelineRef.current = timeline;
+  }, [timeline]);
+
   // Handy for troubleshooting in the browser console while developing: window.__timeline
   useEffect(() => {
     if (import.meta.env.DEV) (window as unknown as { __timeline?: Timeline | null }).__timeline = timeline;
@@ -153,6 +170,7 @@ export function useAlphaTab() {
     song,
     trackIndex,
     timeline,
+    clockRef,
     loadFile,
     loadTex,
     chooseTrack,

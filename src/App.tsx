@@ -5,6 +5,7 @@ import { PastePanel } from './components/PastePanel';
 import { convertAsciiTab } from './music/asciiTab/convert';
 import { DEMO_TAB } from './music/demoRiff';
 import { useAlphaTab } from './player/useAlphaTab';
+import { GuitarScene } from './scene/GuitarScene';
 
 function formatTime(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -21,6 +22,8 @@ function App() {
   const [solo, setSolo] = useState(false);
   const [tabOnly, setTabOnly] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [show3d, setShow3d] = useState(true);
+  const [viewResets, setViewResets] = useState(0);
 
   const { loadTex } = player;
   useEffect(() => {
@@ -118,6 +121,14 @@ function App() {
             />{' '}
             Tab only
           </label>
+          <label>
+            <input type="checkbox" checked={show3d} onChange={(e) => setShow3d(e.target.checked)} /> 3D guitar
+          </label>
+          {show3d && (
+            <button type="button" onClick={() => setViewResets((n) => n + 1)}>
+              Reset view
+            </button>
+          )}
         </div>
         <NowPlaying timeline={timeline} tick={status.currentTick} />
         {status.error && <p className="error">{status.error}</p>}
@@ -132,6 +143,8 @@ function App() {
           onClose={() => setShowPaste(false)}
         />
       )}
+
+      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} />}
 
       <div className="score-scroll" ref={player.scrollRef}>
         <div ref={player.renderRef} />

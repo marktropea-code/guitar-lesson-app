@@ -1,0 +1,19 @@
+/** Shared sizes and helpers for the 3D scene. */
+import * as THREE from 'three';
+
+/** String thickness (radius, metres): real gauges .012–.053", drawn 1.6× thicker so they read on screen. */
+export const STRING_RADII = [0.012, 0.016, 0.024, 0.032, 0.042, 0.053].map((inches) => (inches * 0.0254 * 1.6) / 2);
+/** Plain steel for the top two strings, bronze-wound for the rest (like an acoustic set). */
+export const STRING_COLORS = ['#d9dde3', '#d9dde3', '#c8a36a', '#c8a36a', '#c8a36a', '#c8a36a'];
+
+/** A cylinder stretched between two points (used for strings). */
+export function cylinderBetween(
+  a: THREE.Vector3,
+  b: THREE.Vector3,
+): { position: THREE.Vector3; quaternion: THREE.Quaternion; length: number } {
+  const direction = new THREE.Vector3().subVectors(b, a);
+  const length = direction.length();
+  const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+  return { position: new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5), quaternion, length };
+}
+
