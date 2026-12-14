@@ -33,6 +33,8 @@ export interface Timeline {
   notes: NoteEvent[];
   tempos: TempoChange[];
   durationMs: number;
+  /** How many strings the instrument has (6 for guitar, 4 for bass…). */
+  stringCount: number;
 }
 
 /** Sort tempo changes, drop duplicates, and make sure there's a tempo from tick 0. */
@@ -62,7 +64,12 @@ export function ticksToMs(tick: number, tempos: readonly TempoChange[]): number 
   return ms;
 }
 
-export function buildTimeline(rawNotes: readonly RawNote[], tempoChanges: readonly TempoChange[], fallbackBpm = 120): Timeline {
+export function buildTimeline(
+  rawNotes: readonly RawNote[],
+  tempoChanges: readonly TempoChange[],
+  fallbackBpm = 120,
+  stringCount = 6,
+): Timeline {
   const tempos = normalizeTempos(tempoChanges, fallbackBpm);
   const notes: NoteEvent[] = rawNotes.map((n) => {
     const endTick = n.startTick + n.durationTicks;
@@ -70,7 +77,7 @@ export function buildTimeline(rawNotes: readonly RawNote[], tempoChanges: readon
   });
   notes.sort((a, b) => a.startTick - b.startTick || a.string - b.string);
   const durationMs = notes.reduce((max, n) => Math.max(max, n.endMs), 0);
-  return { notes, tempos, durationMs };
+  return { notes, tempos, durationMs, stringCount };
 }
 
 /** Index of the first note starting after `tick` (binary search). */

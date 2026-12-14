@@ -14,6 +14,7 @@ export function extractTimeline(
   const notes: RawNote[] = [];
   const tempos: TempoChange[] = [];
   const seen = new Set<string>();
+  let stringCount = 6;
 
   for (const masterBar of lookup.masterBars) {
     for (const change of masterBar.tempoChanges) tempos.push({ tick: change.tick, bpm: change.tempo });
@@ -26,6 +27,7 @@ export function extractTimeline(
         const key = `${beat.id}@${item.playbackStart}`;
         if (seen.has(key) || beat.isRest) continue;
         seen.add(key);
+        stringCount = staff.tuning.length;
         for (const note of beat.notes) {
           if (note.isTieDestination) continue;
           notes.push({
@@ -42,5 +44,5 @@ export function extractTimeline(
       }
     }
   }
-  return buildTimeline(notes, tempos, fallbackBpm);
+  return buildTimeline(notes, tempos, fallbackBpm, stringCount);
 }
