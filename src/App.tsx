@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import { NowPlaying } from './components/NowPlaying';
 import { PastePanel } from './components/PastePanel';
 import { convertAsciiTab } from './music/asciiTab/convert';
 import { DEMO_TAB } from './music/demoRiff';
+import { detectRightHandStyle, type RightHandStyle } from './music/rightHandStyle';
 import { useAlphaTab } from './player/useAlphaTab';
 import { GuitarScene } from './scene/GuitarScene';
 import { VIEWS, type ViewName } from './scene/views';
@@ -27,6 +28,11 @@ function App() {
   const [viewResets, setViewResets] = useState(0);
   const [view, setView] = useState<ViewName>('pov');
   const [showHand, setShowHand] = useState(true);
+  const [showRightHand, setShowRightHand] = useState(true);
+  const [rightHandChoice, setRightHandChoice] = useState<'auto' | RightHandStyle>('auto');
+  // Pick or fingerstyle: guessed per song (Mark's choice), unless chosen in the menu.
+  const detectedStyle = useMemo<RightHandStyle>(() => (timeline ? detectRightHandStyle(timeline) : 'pick'), [timeline]);
+  const rightHandStyle = rightHandChoice === 'auto' ? detectedStyle : rightHandChoice;
 
   const { loadTex } = player;
   useEffect(() => {
@@ -129,7 +135,22 @@ function App() {
           </label>
           {show3d && (
             <label>
-              <input type="checkbox" checked={showHand} onChange={(e) => setShowHand(e.target.checked)} /> Hand
+              <input type="checkbox" checked={showHand} onChange={(e) => setShowHand(e.target.checked)} /> Fretting hand
+            </label>
+          )}
+          {show3d && (
+            <label>
+              <input type="checkbox" checked={showRightHand} onChange={(e) => setShowRightHand(e.target.checked)} /> Strumming hand
+            </label>
+          )}
+          {show3d && showRightHand && (
+            <label>
+              Right hand{' '}
+              <select value={rightHandChoice} onChange={(e) => setRightHandChoice(e.target.value as 'auto' | RightHandStyle)}>
+                <option value="auto">Auto ({detectedStyle === 'pick' ? 'pick' : 'fingers'})</option>
+                <option value="pick">Pick</option>
+                <option value="fingers">Fingers</option>
+              </select>
             </label>
           )}
           {show3d && (
@@ -164,7 +185,7 @@ function App() {
         />
       )}
 
-      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} view={view} showHand={showHand} />}
+      {show3d && <GuitarScene timeline={timeline} clockRef={player.clockRef} resetCount={viewResets} view={view} showHand={showHand} rightHandStyle={showRightHand ? rightHandStyle : null} />}
 
       <div className="score-scroll" ref={player.scrollRef}>
         <div ref={player.renderRef} />

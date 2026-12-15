@@ -9,6 +9,8 @@ import { useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'r
 import * as THREE from 'three';
 import { assignFingering } from '../music/fingering';
 import { prepareHandMotion } from '../music/handMotion';
+import type { RightHandStyle } from '../music/rightHandStyle';
+import { prepareRightHand } from '../music/strumMotion';
 import type { ClockAnchor } from '../music/playbackClock';
 import type { Timeline } from '../music/timeline';
 
@@ -16,6 +18,7 @@ type OrbitControlsImpl = ComponentRef<typeof OrbitControls>;
 import { FrettingHand } from './FrettingHand';
 import { FretboardNotes } from './FretboardNotes';
 import { GuitarModel } from './GuitarModel';
+import { RightHand } from './RightHand';
 import { viewCentre, VIEWS, type ViewName } from './views';
 
 /** How much of the guitar the starting view should fit, in metres: headstock to sound hole. */
@@ -62,17 +65,27 @@ interface Props {
   resetCount: number;
   view: ViewName;
   showHand: boolean;
+  /** Pick or fingerstyle for the strumming hand, or null to hide it. */
+  rightHandStyle: RightHandStyle | null;
 }
 
-export function GuitarScene({ timeline, clockRef, resetCount, view, showHand }: Props) {
+export function GuitarScene({ timeline, clockRef, resetCount, view, showHand, rightHandStyle }: Props) {
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const notGuitar = timeline !== null && timeline.stringCount !== 6;
   // Choose fingers once per song (or track), then the hand and the dots both use it.
   const fingering = useMemo(() => (timeline && !notGuitar ? assignFingering(timeline) : null), [timeline, notGuitar]);
   const motion = useMemo(() => (fingering ? prepareHandMotion(fingering.events) : null), [fingering]);
+  const rightMotion = useMemo(
+    () => (timeline && !notGuitar && rightHandStyle ? prepareRightHand(timeline, rightHandStyle) : null),
+    [timeline, notGuitar, rightHandStyle],
+  );
   useEffect(() => {
-    if (import.meta.env.DEV) (window as unknown as { __fingering?: unknown }).__fingering = fingering;
-  }, [fingering]);
+    if (import.meta.env.DEV) {
+      const w = window as unknown as { __fingering?: unknown; __strokes?: unknown };
+      w.__fingering = fingering;
+      w.__strokes = rightMotion?.strokes;
+    }
+  }, [fingering, rightMotion]);
   return (
     <div className="guitar-scene">
       <Canvas camera={{ fov: 30, near: 0.01, far: 20 }} dpr={[1, 2]} shadows={{ type: THREE.PCFShadowMap }}>
@@ -84,6 +97,7 @@ export function GuitarScene({ timeline, clockRef, resetCount, view, showHand }: 
           <GuitarModel />
           <FretboardNotes timeline={timeline} clockRef={clockRef} fingerOf={fingering?.fingerOf ?? null} />
           {showHand && <FrettingHand motion={motion} clockRef={clockRef} />}
+          {rightMotion && <RightHand motion={rightMotion} clockRef={clockRef} />}
         </group>
         <OrbitControls ref={controlsRef} makeDefault enableDamping minDistance={0.15} maxDistance={3} />
         <CameraRig controlsRef={controlsRef} resetCount={resetCount} view={view} />

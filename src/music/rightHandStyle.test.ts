@@ -22,6 +22,14 @@ describe('detectRightHandStyle', () => {
     expect(detectRightHandStyle(song([0, 1, 2, 3].flatMap(travisBar)))).toBe('fingers');
   });
 
+  it('the same pattern pasted as text (no ringing notes) is still fingerstyle', () => {
+    const pasted = [0, 1].flatMap(travisBar).map(([b, , s, f], _i, all) => {
+      const nextStart = all.find((n) => n[0] > b)?.[0] ?? b + 0.5;
+      return [b, nextStart - b, s, f] as NoteSpec;
+    });
+    expect(detectRightHandStyle(song(pasted))).toBe('fingers');
+  });
+
   it('a strummed chord song uses a pick', () => {
     const notes = [0, 0.5, 1, 1.5, 2, 3].flatMap((b) => chord(b, 0.5, b < 2 ? C_CHORD : E_CHORD));
     expect(detectRightHandStyle(song(notes))).toBe('pick');

@@ -107,12 +107,19 @@ export function prepareRightHand(timeline: Timeline, style: RightHandStyle): Rig
   }
   const tracks: Track[] = [[], [], [], []];
   // When each finger plays next, so idle fingers can drift back to rest.
+  const nextOfSameFinger: (Stroke | undefined)[] = [];
+  const upcoming: (Stroke | undefined)[] = [undefined, undefined, undefined, undefined];
+  for (let i = strokes.length - 1; i >= 0; i--) {
+    const finger = strokes[i].finger ?? 1;
+    nextOfSameFinger[i] = upcoming[finger];
+    upcoming[finger] = strokes[i];
+  }
   strokes.forEach((stroke, i) => {
     const finger = stroke.finger ?? 1;
     const track = tracks[finger];
     if (stroke.kind === 'strum') addSweep(track, stroke, 0);
     else addPluck(track, stroke);
-    const next = strokes.slice(i + 1).find((x) => (x.finger ?? 1) === finger);
+    const next = nextOfSameFinger[i];
     const end = track[track.length - 1].t;
     if (!next || next.startMs - PREPARE_MS > end + RETURN_AFTER_MS) {
       push(track, { t: end + RETURN_AFTER_MS, ...FINGER_REST[finger] });

@@ -28,3 +28,11 @@ export const FINGER_COLORS: Record<number, string> = {
 export const SKIN_COLOR = '#e3b08a';
 /** Open strings glow white so they don't look like a finger colour. */
 export const OPEN_STRING_COLOR = '#e8f4ff';
+
+/**
+ * Right-hand fingerstyle colours: thumb (p) red, then index (i), middle (m) and ring (a) in the
+ * same colours as the left hand's index, middle and ring.
+ */
+export const RIGHT_FINGER_COLORS = ['#ef4444', FINGER_COLORS[1], FINGER_COLORS[2], FINGER_COLORS[3]];
+/** A bright pick, easy to follow. */
+export const PICK_COLOR = '#facc15';

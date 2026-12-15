@@ -55,7 +55,9 @@ export function looksStrummed(strings: readonly number[]): boolean {
  * Guess pick or fingerstyle for a track.
  * - Right-hand fingers written in the file mean fingerstyle.
  * - Fingerstyle clues: a bass note struck together with treble notes with strings skipped
- *   between them (a "pinch"), and bass notes that keep ringing while treble notes are picked over them.
+ *   between them (a "pinch"), bass notes that keep ringing while treble notes are picked over them,
+ *   and single notes jumping between bass and treble strings (the thumb and fingers taking turns,
+ *   as in Travis picking). Pasted text tab can't show ringing notes, so the jumps matter there.
  * - Pick clues: full strums.
  */
 export function detectRightHandStyle(timeline: Timeline): RightHandStyle {
@@ -72,10 +74,16 @@ export function detectRightHandStyle(timeline: Timeline): RightHandStyle {
     const bass = g.strings.filter(isBassString);
     const treble = g.strings.filter((s) => !isBassString(s));
     if (bass.length > 0 && treble.length > 0 && bass[bass.length - 1] - treble[0] >= 2) fingerClues++;
+    const next = groups[gi + 1];
     // A bass note still ringing while the next group plays only treble notes.
-    if (bass.length > 0) {
-      const next = groups[gi + 1];
-      if (next && next.startTick < g.endTick && next.strings.every((s) => !isBassString(s))) fingerClues += 0.5;
+    if (bass.length > 0 && next && next.startTick < g.endTick && next.strings.every((s) => !isBassString(s))) {
+      fingerClues += 0.5;
+    }
+    // Thumb and fingers taking turns: a jump of two or more strings between bass and treble.
+    if (next && g.strings.length <= 2 && next.strings.length === 1) {
+      const from = g.strings[g.strings.length - 1];
+      const to = next.strings[0];
+      if (Math.abs(from - to) >= 2 && isBassString(from) !== isBassString(to)) fingerClues += 0.25;
     }
   });
   return fingerClues > strums && fingerClues >= 0.15 * groups.length ? 'fingers' : 'pick';
