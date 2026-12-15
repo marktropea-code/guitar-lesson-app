@@ -19,6 +19,10 @@ export interface RawNote {
   finger?: number;
   /** This note slides into the next note on its string (so the same finger keeps playing). */
   slideOut?: boolean;
+  /** Pick direction written in the file (a pickstroke or brush arrow), if any. Down = from the low E towards the high E. */
+  stroke?: 'down' | 'up';
+  /** Right-hand finger written in the file, if any: 0 thumb (p), 1 index (i), 2 middle (m), 3 ring (a). */
+  rightFinger?: number;
 }
 
 export interface TempoChange {
